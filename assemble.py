@@ -22,8 +22,13 @@ page.write_bytes(page.read_bytes().replace(b'\r\n', b'\n'))
 import tempfile
 with tempfile.TemporaryDirectory() as work:
     shutil.copy(page, work)
-    subprocess.run(['git','apply','--unidiff-zero','--whitespace=nowarn',str(Path('explorer.patch').resolve())],cwd=work,check=True)
+    patch = Path(work) / 'changes.patch'
+    patch.write_bytes(Path('explorer.patch').read_bytes().replace(b'\r\n', b'\n'))
+    subprocess.run(['git','-c','core.autocrlf=false','apply','--unidiff-zero','--whitespace=nowarn','changes.patch'],cwd=work,check=True)
     shutil.copy(Path(work)/'index.html',page)
 shutil.copytree('overlay',dest,dirs_exist_ok=True)
 for file in ('main.cjs','preload.cjs','downloads.js'):
     subprocess.run(['node','--check',str(dest/file)],check=True)
+
+if hashlib.sha256(page.read_bytes()).hexdigest() != '3e1385dbeb5a4392a43e404f3ef7239d9fe5406098f09e47f6f41ea3ff718142':
+    raise SystemExit('Unexpected patched HTML')
