@@ -1,0 +1,111 @@
+--- a/index.html
++++ b/index.html
+@@ -671 +671,13 @@
+-</style></head>
++</style><style>
++.gxPane{display:flex;flex:1;min-height:135px;background:#191a1e;color:#f4f4fa;border-radius:6px;overflow:hidden}
++.gxBody{display:flex;flex:1;min-width:0}.gxBody .files{width:100%;background:transparent;border:0;box-shadow:none;padding:12px;display:flex;flex-direction:column}
++.gxNav{width:clamp(132px,26%,220px);overflow:auto;padding:7px;border-right:1px solid #ffffff24;scrollbar-width:thin}
++.gxPane button{background:transparent;color:white;border:none;box-shadow:none;text-align:left;display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:5px;min-height:32px}
++.gxNav button,.gxFile{width:100%}.gxName,.gxFile{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
++.gxPane button:hover{background:#ffffff12}.gxPane button.gxActive{background:#ffffff21;box-shadow:inset 3px 0 #c099fd}
++.gxMark{color:#62caff;font: bold 19px/1 system-ui;width:20px;text-align:center}
++.gxNav button:nth-of-type(4) .gxMark{color:#46e0bb}.gxNav button:nth-of-type(7) .gxMark{color:#ff9e73}
++.gxRule{height:1px;background:#ffffff20;margin:12px 3px}
++.gxHeading{font-weight:600;padding:4px 6px}.gxCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(139px,1fr));gap:4px;margin:5px 0 15px}.gxCards button{min-height:49px}.gxCards .gxMark{font-size:24px;color:#63d7cd}
++</style>
++</head>
+@@ -1302 +1314 @@
+-Object.assign(specs,{pc:['File Explorer',720,475],folder:['Documents',680,450],bin:['Recycle Bin',560,400],draw:['Paint',960,680],settings:['Settings',1120,760],web:['Browser',920,655],arcade:['Stem',1100,730],photo:['Image Editor',935,660],video:['Video Editor',980,690],terminal:['Terminal',565,365],calc:['Calculator',360,484],mines:['Mines',410,566]});
++Object.assign(specs,{pc:['File Explorer',910,600],folder:['Documents',680,450],bin:['Recycle Bin',560,400],draw:['Paint',960,680],settings:['Settings',1120,760],web:['Browser',920,655],arcade:['Stem',1100,730],photo:['Image Editor',935,660],video:['Video Editor',980,690],terminal:['Terminal',565,365],calc:['Calculator',360,484],mines:['Mines',410,566]});
+@@ -1597 +1609 @@
+- let out={help:commands.join(' • ')+'\nUse open [app] or cat [filename]. Tab completes names.',ls:files.filter(f=>!f.deleted).map(f=>f.name).join('  '),apps:[...primary,...utilities].join('  '),version:'Ghost Desktop 7.2.0',projects:board7.map(t=>['To do','In progress','Done'][t.lane]+' • '+t.title).join('\n')||'No tasks',find:files.filter(f=>!f.deleted&&(f.name+' '+(f.text||'')).toLowerCase().includes(arg.toLowerCase())).map(f=>f.name).join('\n')||'No matches',date:new Date().toLocaleString(),echo:arg,pwd:'Ghost Drive',whoami:pref('user','Local user'),tasks:[...running.keys()].join(' '),cat:files.find(f=>!f.deleted&&f.name===arg)?.text}[op]
++ let out={help:commands.join(' • ')+'\nUse open [app] or cat [filename]. Tab completes names.',ls:files.filter(f=>!f.deleted).map(f=>f.name).join('  '),apps:[...primary,...utilities].join('  '),version:'Ghost Desktop 7.2.0 • Explorer edition',projects:board7.map(t=>['To do','In progress','Done'][t.lane]+' • '+t.title).join('\n')||'No tasks',find:files.filter(f=>!f.deleted&&(f.name+' '+(f.text||'')).toLowerCase().includes(arg.toLowerCase())).map(f=>f.name).join('\n')||'No matches',date:new Date().toLocaleString(),echo:arg,pwd:'Ghost Drive',whoami:pref('user','Local user'),tasks:[...running.keys()].join(' '),cat:files.find(f=>!f.deleted&&f.name===arg)?.text}[op]
+@@ -1737,0 +1750 @@
++window.ghostDownloads?.changed(msg=>{toast(msg);for(let a of running.values())if(['pc','folder','bin'].includes(a.id))a.refresh()})
+@@ -1739 +1752 @@
+- let c=a.c,dir=path||(a.id==='bin'?'Trash':'Documents'),hist=[dir],index=0,chosen=new Set(),grid=pref('Explorer grid',false),sort=pref('Explorer sort','Name'),anchor
++ let c=a.c,dir=path||(a.id==='bin'?'Trash':a.id==='pc'?'Home':'Documents'),hist=[dir],index=0,chosen=new Set(),grid=pref('Explorer grid',false),sort=pref('Explorer sort','Name'),anchor
+@@ -1743,0 +1757,62 @@
++ const pane=put(c,'gxPane'),body=put(pane,'gxBody')
++ pane.prepend(places);places.className='gxNav';body.append(list);c.append(info)
++ const roots=['Desktop','Downloads','Documents','Pictures','Music','Videos']
++ const marks={'Home':'⌂','Gallery':'▧',Desktop:'▣',Downloads:'↓',Documents:'▤',Pictures:'◩',Music:'♫',Videos:'▷','This PC':'▰',Applications:'▦',Trash:'♲'}
++ let expanded=true,token=0,favs=false
++ function side(){
++  const offset=places.scrollTop
++  places.replaceChildren()
++  function link(k,name=k){
++   let b=button('',()=>go(k),places,dir===k?'gxActive':'')
++   put(b,'gxMark',marks[k]||'▰','span');put(b,'gxName',name,'span')
++   if(roots.includes(k)&&k!=='Downloads'||lookup(k))drop(b,k)
++   return b
++  }
++  link('Home');link('Gallery');put(places,'gxRule')
++  for(let k of roots)link(k)
++  for(let x of read('gxPins',[]).map(lookup).filter(x=>x&&!x.deleted&&x.type==='dir')){
++   link(x.id,x.name).oncontextmenu=e=>{e.preventDefault();save('gxPins',read('gxPins',[]).filter(k=>k!==x.id));render()}
++  }
++  put(places,'gxRule')
++  button((expanded?'⌄  ':'›  ')+'This PC',()=>{expanded=!expanded;side()},places)
++  if(expanded){link('Applications');link('Trash','Recycle Bin')}
++  places.scrollTop=offset
++ }
++ function special(){
++  const id=++token,match=n=>n.toLowerCase().includes(filter.value.toLowerCase())
++  filter.placeholder=dir==='Downloads'?'Search Downloads':'Search '+(lookup(dir)?.name||dir)
++  if(dir==='Downloads'){
++   const api=window.ghostDownloads
++   info.textContent='GhostDesktop / Downloads'
++   if(!api){put(list,'status','Open the Windows app to access downloads.');return true}
++   button('Open in Windows',()=>api.show().then(err=>{if(err)toast(err)}),bar)
++   button('Refresh',render,bar)
++   api.list().then(names=>{
++    if(id!==token)return
++    let shown=names.filter(match)
++    info.textContent+='   •   '+shown.length+' files'
++    if(!shown.length)put(list,'status',names.length?'No matches':'No downloads yet.')
++    for(let n of shown)button('↓   '+n,()=>api.reveal(n),list,'gxFile').title='Show in Windows Explorer'
++   }).catch(()=>{if(id===token)put(list,'status','Unable to read downloads.')})
++   return true
++  }
++  if(!['Home','Gallery'].includes(dir))return false
++  let items=files.filter(x=>!x.deleted&&['image','video'].includes(x.type))
++  if(dir==='Home'){
++   put(list,'gxHeading','⌄   Quick access')
++   let cards=put(list,'gxCards')
++   for(let k of roots.filter(match)){
++    let b=button('',()=>go(k),cards)
++    put(b,'gxMark',marks[k],'span');put(b,'',k,'span')
++   }
++   let row=put(list,'row')
++   for(let k of ['Recent','Favorites'])button(k,()=>{favs=k==='Favorites';render()},row,(k==='Favorites')===favs?'gxActive':'')
++   items=read(favs?'gxFav':'recent5',[]).map(lookup).filter(x=>x&&!x.deleted)
++  }
++  items=items.filter(x=>match(x.name))
++  for(let x of items)fileLink(list,iconFor(x),x.name,()=>x.type==='dir'?go(x.id):openFile(x))
++  if(!items.length)put(list,'status',dir==='Home'?(favs?'Right-click a file to add it here.':'Recently opened files appear here.'):'No photos or videos.')
++  info.textContent='Ghost Drive  /  '+dir
++  return true
++ }
++
+@@ -1765 +1840 @@
+- chosen.clear();anchor=null;for(let v of [places,trail,bar,list])v.replaceChildren()
++ chosen.clear();anchor=null;for(let v of [trail,bar,list])v.replaceChildren()
+@@ -1767 +1842 @@
+- for(let k of ['Desktop','Documents','Pictures','Videos','Applications','Trash'])drop(button(k,()=>go(k),places,k===dir?'pressed':''),k)
++ side()
+@@ -1772 +1847 @@
+- list.classList.toggle('grid5',grid)
++ list.classList.remove('grid5');if(special())return;list.classList.toggle('grid5',grid)
+@@ -1813,0 +1889,4 @@
++ if(!item.deleted){
++ const key=item.type==='dir'?'gxPins':'gxFav',arr=read(key,[]),has=arr.includes(item.id)
++ opts.push(['☆',item.type==='dir'?(has?'Unpin folder':'Pin to sidebar'):(has?'Remove from Favorites':'Add to Favorites'),()=>{save(key,has?arr.filter(k=>k!==item.id):[item.id,...arr]);render()}])
++ }
+@@ -1825 +1904 @@
+- a.win.onkeydown=e=>{if(!e.ctrlKey||e.target===filter||dir==='Trash'||dir==='Applications')return
++ a.win.onkeydown=e=>{if(!e.ctrlKey||e.target===filter||['Downloads','Home','Gallery'].includes(dir)||dir==='Trash'||dir==='Applications')return
+@@ -7900 +7979 @@
+- put(a.c,'','Ghost Desktop 7.2.0','h2')
++ put(a.c,'','Ghost Desktop 7.2.0 • Explorer edition','h2')
